@@ -767,6 +767,7 @@ class Recorder : Form
     CheckBox sys = new Switch { Text = "系统声音", Checked = true, Bounds = new Rectangle(26, 54, 170, 36) },
              mic = new Switch { Text = "麦克风", Bounds = new Rectangle(217, 54, 170, 36) };
     System.Collections.Generic.List<Sound> sounds = new System.Collections.Generic.List<Sound>();
+    readonly Stopwatch segmentTime = new Stopwatch();
     bool merging;
     string mixed;
     static string config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -1117,8 +1118,12 @@ class Recorder : Form
     [DllImport("user32.dll")]
     static extern bool SetWindowDisplayAffinity(IntPtr hwnd, uint affinity);
     bool desktopDuplication, live8;
+#if STANDALONE
+    string nvTool;
+#else
     readonly string nvTool = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                                           "轻录屏", "ffmpeg-nv71.exe");
+#endif
     string LiveFilter(Rectangle r)
     {
         int w = r.Width & ~1, h = r.Height & ~1;
@@ -1157,6 +1162,9 @@ class Recorder : Form
             {
                 SetWindowDisplayAffinity(Handle, 17);
                 desktopDuplication = Screen.AllScreens.Length == 1 && Screen.PrimaryScreen.Bounds.Contains(r);
+#if STANDALONE
+                exe = nvTool = BundledEncoder.Resolve();
+#endif
                 live8 = resolutionIndex == 4 && !Lossless && File.Exists(nvTool);
                 software = Lossless;
                 region = r;
@@ -1173,12 +1181,14 @@ class Recorder : Form
                     MessageBox.Show((hot7 ? "" : "F7 ") + (hot ? "" : "F8 ") + "已被占用，请使用窗口按钮。");
             }
             file = Path.Combine(folder, count + ".mp4");
+#if !STANDALONE
             exe = Path.Combine(Application.StartupPath, "ffmpeg.exe");
             if (!File.Exists(exe))
                 exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                                    @"Microsoft\WinGet\Links\ffmpeg.exe");
             if (!File.Exists(exe))
                 exe = "ffmpeg.exe";
+#endif
             string source =
                 desktopDuplication
                     ? "-f lavfi -i ddagrab=framerate={6}:offset_x={0}:offset_y={1}:video_size={2}x{3}:draw_mouse=1"
@@ -1225,6 +1235,7 @@ class Recorder : Form
                 a.Start();
             p.Start();
             p.BeginErrorReadLine();
+            segmentTime.Restart();
             watch.Start();
             if (bar == null)
                 bar = new FloatingBar(region, Toggle, Stop,
@@ -1468,10 +1479,13 @@ class Recorder : Form
                 {
                     stopping = merging = true;
                     mixed = file + ".mix.mp4";
+                    // FFmpeg 7.1 may keep requesting silence after the copied video ends.
+                    // Bound padding per segment, with a small allowance for encoder drain.
+                    string pad = "apad=whole_dur=" + (segmentTime.ElapsedMilliseconds + 1000) + "ms[a]";
                     string filter =
                         sounds.Count == 2
-                            ? "[1:a][2:a]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.96,apad[a]"
-                            : "[1:a]apad[a]";
+                            ? "[1:a][2:a]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.96," + pad
+                            : "[1:a]" + pad;
                     string args = "-loglevel error -n -i \"" + file + "\"" + inputs + " -filter_complex \"" + filter +
                                   "\" -map 0:v -map [a] -c:v copy -c:a aac -ac 2 -b:a 192k -shortest \"" + mixed +
                                   "\"";

@@ -1,0 +1,12 @@
+轻录屏 1.0.0 | Windows x64
+NAudio 1.10.0 © Mark Heath 2020. See NAudio-LICENSE.txt (Ms-PL).
+https://github.com/naudio/NAudio/tree/v1.10.0
+
+FFmpeg 7.1 essentials_build-www.gyan.dev, Copyright (c) 2000-2024 the FFmpeg developers.
+Unmodified standalone executable distributed under GPL v3 or later. See FFmpeg-GPLv3.txt.
+Build: https://github.com/GyanD/codexffmpeg/releases/tag/7.1
+Source: https://ffmpeg.org/releases/ffmpeg-7.1.tar.xz
+Build configuration: run ffmpeg.exe -buildconf in this folder.
+Binary obtained from imageio-ffmpeg 0.6.0 win_amd64. No Python runtime required.
+https://pypi.org/project/imageio-ffmpeg/0.6.0/
+https://github.com/bobostudioPro/light-screen-recording/releases/tag/v1.0.0

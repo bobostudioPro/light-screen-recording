@@ -24,7 +24,8 @@ class SmokeTest
     static void Main(string[] args)
     {
         Application.EnableVisualStyles();
-        var assembly = Assembly.LoadFrom(Path.GetFullPath(@"bin\轻录屏.exe"));
+        string program = Array.IndexOf(args, "standalone") >= 0 ? "LightScreenRecorder-win-x64.exe" : "轻录屏.exe";
+        var assembly = Assembly.LoadFrom(Path.GetFullPath(Path.Combine("bin", program)));
         assembly.GetType("Boot").GetMethod("Install").Invoke(null, null);
         recorder = assembly.GetType("Recorder");
         string dir = Path.GetFullPath("bin/test-" + Guid.NewGuid().ToString("N"));
@@ -44,7 +45,7 @@ class SmokeTest
             Field<string>("dir") != dir || !Field<CheckBox>("sys").Checked || Field<CheckBox>("mic").Checked)
             throw new Exception("Preference regression");
         Console.WriteLine("Preferences OK");
-        if (args.Length == 0) { form.Dispose(); return; }
+        if (Array.IndexOf(args, "record") < 0) { form.Dispose(); return; }
 
         var timer = new Timer { Interval = 100 };
         int tick = 0;

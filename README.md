@@ -2,7 +2,13 @@
 
 Windows 桌面录屏工具，使用 C# WinForms、NAudio 和 FFmpeg。支持全屏、框选、系统回放声与麦克风混音、暂停续录和 MP4 导出。默认输出 4K、超清、60 FPS，默认开启系统声音，麦克风关闭。
 
-## 构建与运行
+## 下载单文件版
+
+从 [GitHub Releases](https://github.com/bobostudioPro/light-screen-recording/releases/latest) 下载 **LightScreenRecorder-win-x64.exe**，双击运行。适用于 Windows 10 22H2 / Windows 11 x64，依赖系统 .NET Framework 4.8。无需安装 FFmpeg、Python 或额外插件。首次录制时将内置编码器解压到用户目录 `%LOCALAPPDATA%\轻录屏\runtime` 并校验 SHA-256。可在 Release 页面下载校验文件。程序未签名。
+
+开发者可以运行 `./package.ps1` 生成同款单文件包。该脚本下载并校验固定版编码器，来源及许可见 [NOTICE.txt](NOTICE.txt)。独立版 8K 实时加速直接使用内置编码器，对显卡及驱动的要求不变。
+
+## 构建与运行（外部编码器版）
 
 在 Windows 11 x64、.NET Framework 4.8 和 PowerShell 下运行。需要包含 libx264、libx264rgb、libx265、gdigrab、ddagrab 的 FFmpeg 完整版。可使用 WinGet 安装。
 
