@@ -3,16 +3,26 @@
   <h1>轻录屏</h1>
   <p>双击打开，录下整个屏幕或你框选的区域。<br>支持系统声音与麦克风混录，直接保存为 MP4。</p>
   <p>
-    <a href="https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-win-x64.exe"><img src="docs/images/download.svg" width="310" alt="下载轻录屏 Windows x64 单文件版"></a>
+    <a href="https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-win-x64.exe"><img src="docs/images/download.svg" width="310" alt="下载轻录屏 Windows x64 独立版"></a>
+    <a href="https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-Lite-win-x64.exe"><img src="docs/images/download-lite.svg" width="310" alt="下载轻录屏 Windows x64 轻量版"></a>
   </p>
-  <p>免安装 · 内置 FFmpeg · 可离线使用</p>
+  <p>Windows x64 · 独立版内置 FFmpeg，轻量版需自备 FFmpeg</p>
   <p><a href="https://github.com/bobostudioPro/light-screen-recording/releases/latest">版本说明与 SHA-256 校验</a> · <a href="https://github.com/bobostudioPro/light-screen-recording/issues">反馈问题</a></p>
   <img src="docs/images/main.png" width="470" alt="轻录屏主窗口，左侧全屏录制，右侧框选区域">
 </div>
 
+## 选择下载版本
+
+| Windows x64 | 下载大小 | 适合谁 |
+| --- | ---: | --- |
+| [独立版](https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-win-x64.exe) | 31.3 MiB | 推荐大多数用户。已内置 FFmpeg，下载后直接运行 |
+| [轻量版](https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-Lite-win-x64.exe) | 662.5 KiB | 已安装 FFmpeg，或可以将 ffmpeg.exe 放在程序同一目录的用户 |
+
+轻量版需要完整版 FFmpeg，可在 PowerShell 执行 `winget install --id Gyan.FFmpeg -e` 安装。安装后重新打开轻录屏。
+
 ## 第一次录制
 
-1. 下载 **[LightScreenRecorder-win-x64.exe](https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-win-x64.exe)** 并双击打开。默认录制系统声音，讲解时可在「设置」中打开麦克风。
+1. 双击下载的 EXE。默认录制系统声音，讲解时可在「设置」中打开麦克风。
 2. 点击 **全屏录制** 录制主屏，或点击 **框选区域** 拖出录制范围。按 <kbd>Esc</kbd> 可取消框选。
 3. 用 <kbd>F7</kbd> 暂停或继续，用 <kbd>F8</kbd> 停止并保存。点击 **打开录屏文件夹** 即可找到成片，默认保存在「视频 → 轻录屏」。
 
@@ -41,9 +51,9 @@
 
 ## 使用须知
 
-- **系统要求**　Windows 10 22H2 或 Windows 11 x64，需系统 .NET Framework 4.8。无需安装 Python 或 FFmpeg。
-- **下载校验**　程序尚未签名。可在下载目录执行 `Get-FileHash .\LightScreenRecorder-win-x64.exe`，与发行页的 `SHA256SUMS.txt` 比对。
-- **本地存储**　首次录制时，单文件版会将编码器解压到 `%LOCALAPPDATA%\轻录屏\runtime` 并校验 SHA-256。设置保存在 `%LOCALAPPDATA%\轻录屏`。如果导出失败，请保留对应的 `.parts` 文件夹，里面可能还有可恢复的片段。
+- **系统要求**　Windows 10 22H2 或 Windows 11 x64，需系统 .NET Framework 4.8。两个版本均无需 Python。
+- **下载校验**　程序尚未签名。可在下载目录执行 `Get-FileHash .\LightScreenRecorder*.exe`，与发行页的 `SHA256SUMS.txt`（独立版）或 `SHA256SUMS-Lite.txt`（轻量版）比对。
+- **本地存储**　首次录制时，独立版会将编码器解压到 `%LOCALAPPDATA%\轻录屏\runtime` 并校验 SHA-256。设置保存在 `%LOCALAPPDATA%\轻录屏`。如果导出失败，请保留对应的 `.parts` 文件夹，里面可能还有可恢复的片段。
 - **播放兼容性**　音轨为 AAC。部分播放器不支持 4:4:4 或 HEVC。若文字增强模式下播放异常，可尝试支持该格式的播放器，或关闭文字增强后重新录制。
 
 <details>
@@ -51,7 +61,7 @@
 
 常规录制使用 H.264。需要缩放时优先使用 AMD HEVC，失败后回退到软件编码。8K 实时加速需要兼容的 NVIDIA 显卡和驱动，无损模式使用软件编码。
 
-单文件版使用内置编码器。外部编码器版如需启用 8K 实时加速，请将支持 CUDA、scale_cuda、hevc_nvenc 和 ddagrab 的兼容 FFmpeg 放到 `%LOCALAPPDATA%\轻录屏\ffmpeg-nv71.exe`。未提供时使用常规导出流程。
+独立版使用内置编码器。轻量版如需启用 8K 实时加速，请将支持 CUDA、scale_cuda、hevc_nvenc 和 ddagrab 的兼容 FFmpeg 放到 `%LOCALAPPDATA%\轻录屏\ffmpeg-nv71.exe`。未提供时使用常规导出流程。
 
 </details>
 
@@ -60,7 +70,7 @@
 
 在 Windows x64 上使用 PowerShell 和 .NET Framework 4.8。首次构建会从 NuGet 下载 NAudio 1.10.0，校验 SHA-256 后使用 Framework64 的 csc.exe 编译。
 
-**生成单文件版**
+**生成独立版**
 
 ```powershell
 .\package.ps1
@@ -69,7 +79,7 @@
 
 打包脚本会下载并校验固定版本的编码器，生成 `bin\LightScreenRecorder-win-x64.exe` 和校验文件。
 
-**构建外部编码器版**
+**构建轻量版**
 
 ```powershell
 winget install --id Gyan.FFmpeg -e
@@ -82,7 +92,7 @@ winget install --id Gyan.FFmpeg -e
 
 **回归测试**
 
-默认测试使用独立目录验证设置恢复，不采集屏幕。在有音频输出设备的交互桌面运行 `.\test.ps1 -Record`，会录制主屏从 (50, 50) 开始的 640 × 360 区域和系统音频约四秒，验证快速暂停、恢复与合并。测试单文件版时加上 `-Standalone`。结果位于 `bin/test-*`，请避免录入敏感信息。
+默认测试使用独立目录验证设置恢复，不采集屏幕。在有音频输出设备的交互桌面运行 `.\test.ps1 -Record`，会录制主屏从 (50, 50) 开始的 640 × 360 区域和系统音频约四秒，验证快速暂停、恢复与合并。测试独立版时加上 `-Standalone`。结果位于 `bin/test-*`，请避免录入敏感信息。
 
 </details>
 
