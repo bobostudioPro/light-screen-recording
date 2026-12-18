@@ -38,7 +38,15 @@ class SmokeTest
             parse.Invoke(null,new object[]{json,new Version(3,0,0,0)}) != null ||
             parse.Invoke(null,new object[]{json.Replace("'assets'", "'prerelease':true,'assets'"),v}) != null)
             throw new Exception("Release detection failed");
-        Console.WriteLine("Update checks OK: " + expected);
+        var notesField = updates.GetField("Notes", BindingFlags.Instance | BindingFlags.NonPublic);
+        string body = json.Replace("'assets'", "'body':'## 新功能\\n- 预览更新日志\\n<!-- end-changelog -->\\n附件','assets'");
+        var preview = parse.Invoke(null, new object[]{body, v});
+        string notes = (string)notesField.GetValue(preview);
+        if (!notes.Contains("预览更新日志") || notes.Contains("附件") || notes.Contains("##"))
+            throw new Exception("Release notes formatting failed");
+        string history = (string)updates.GetMethod("History", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null,null);
+        if (!history.Contains("v" + v.ToString(3))) throw new Exception("Current changelog missing");
+        Console.WriteLine("Update and changelog checks OK: " + expected);
         recorder = assembly.GetType("Recorder");
         string dir = Path.GetFullPath("bin/test-" + Guid.NewGuid().ToString("N"));
         recorder.GetField("config", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, Path.Combine(dir, "save-path.txt"));

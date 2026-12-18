@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 internal sealed class ReleaseUpdate
 {
@@ -28,6 +28,7 @@ internal sealed class ReleaseUpdate
     }
     public sealed class Release
     {
+        public string body { get; set; }
         public string tag_name { get; set; }
         public bool draft { get; set; }
         public bool prerelease { get; set; }
@@ -35,6 +36,8 @@ internal sealed class ReleaseUpdate
     }
 
     internal Version Version;
+    internal string Notes;
+    internal string SizeLabel { get { return asset.size < 1048576 ? (asset.size/1024.0).ToString("0.#")+" KiB" : (asset.size/1048576.0).ToString("0.#")+" MiB"; } }
     Asset asset;
     string url;
 
@@ -52,8 +55,30 @@ internal sealed class ReleaseUpdate
         if (file == null || file.size <= 0 || file.size > 256L*1024*1024 ||
             !System.Text.RegularExpressions.Regex.IsMatch(file.digest ?? "", "^sha256:[a-fA-F0-9]{64}$"))
             throw new InvalidDataException("新版文件或校验值尚未就绪。");
-        return new ReleaseUpdate { Version=v, asset=file,
+        return new ReleaseUpdate { Version=v, asset=file, Notes=PlainText(release.body),
             url="https://github.com/"+Repo+"/releases/download/"+release.tag_name+"/"+AssetName };
+    }
+
+    internal static string PlainText(string source)
+    {
+        var result = new System.Text.StringBuilder();
+        foreach (var line in (source ?? "").Replace("\r","").Split('\n'))
+        {
+            string text = line.Trim();
+            if (text == "<!-- end-changelog -->") break;
+            if (text == "# 更新日志") continue;
+            if (text.StartsWith("## ")) text = text.Substring(3);
+            if (text.StartsWith("- ")) text = "•  " + text.Substring(2);
+            result.AppendLine(text.Replace("**","").Replace("`",""));
+        }
+        string notes = result.ToString().Trim();
+        return notes.Length == 0 ? "本次发布未提供更新说明。" : notes;
+    }
+
+    internal static string History()
+    {
+        using (var data = typeof(ReleaseUpdate).Assembly.GetManifestResourceStream("CHANGELOG.md"))
+        using (var reader = new StreamReader(data)) return PlainText(reader.ReadToEnd());
     }
 
     internal static async Task<ReleaseUpdate> Check()
@@ -61,6 +86,7 @@ internal sealed class ReleaseUpdate
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
         using (var client = new WebClient())
         {
+            client.Encoding = System.Text.Encoding.UTF8;
             client.Headers[HttpRequestHeader.UserAgent] = "LightScreenRecorder/" + Current;
             using (var timeout = new System.Threading.CancellationTokenSource(12000))
             using (timeout.Token.Register(client.CancelAsync))
@@ -116,26 +142,71 @@ partial class Recorder
 {
     Button updateButton;
     ReleaseUpdate available;
-    bool updating, looking;
+    bool updating, looking, reading;
     readonly ToolTip updateTip = new ToolTip();
 
-    string VersionCaption { get { return "v" + ReleaseUpdate.Current.ToString(3) + " · 检查"; } }
+    string VersionCaption { get { return "v" + ReleaseUpdate.Current.ToString(3) + " · 日志"; } }
 
     void SetUpUpdates()
     {
         updateButton = Make(VersionCaption, 164, 10, 126, Ink.Gray);
         updateButton.Height = 32;
-        updateTip.SetToolTip(updateButton,"点击检查新版本");
+        updateTip.SetToolTip(updateButton,"查看更新日志和检查新版本");
         updateButton.Click += async delegate {
-            if (active || looking || updating) return;
-            if (available == null) { await FindUpdate(true); return; }
-            await ApplyUpdate();
+            if (active || updating || reading) return;
+            reading=true;
+            try { await ShowNotes(); }
+            finally { reading=false; }
         };
-        Shown += async delegate { await FindUpdate(false); };
+        Shown += delegate { pendingCheck=FindUpdate(false); };
         FormClosing += (s,e) => { if (updating) e.Cancel=true; };
         FormClosed += delegate { updateTip.Dispose(); };
     }
 
+    async Task ShowNotes()
+    {
+        var release = available;
+        bool newer = release != null;
+        using (var d = new Form {
+            Text="轻录屏 · 更新日志", Icon=Icon, Font=Font, BackColor=Ink.Base, ForeColor=Color.White,
+            FormBorderStyle=FormBorderStyle.FixedDialog, StartPosition=FormStartPosition.CenterParent,
+            ShowInTaskbar=false, MaximizeBox=false, MinimizeBox=false, ClientSize=new Size(462,398) })
+        {
+            int dark=1, color=ColorTranslator.ToWin32(Ink.Base);
+            d.HandleCreated += delegate {
+                DwmSetWindowAttribute(d.Handle,20,ref dark,4);
+                DwmSetWindowAttribute(d.Handle,35,ref color,4);
+            };
+            var header=new Label { Text=newer?"发现新版本  v"+release.Version:"更新日志",
+                Font=new Font(Font.FontFamily,15,FontStyle.Bold), Bounds=new Rectangle(20,14,420,34) };
+            string edition=ReleaseUpdate.AssetName.Contains("Lite")?"轻量版":"独立版";
+            var detail=new Label { Text="当前 v"+ReleaseUpdate.Current.ToString(3)+"   ·   "+edition+
+                (newer?"   ·   下载 "+release.SizeLabel:""),ForeColor=Color.FromArgb(163,191,223),
+                Bounds=new Rectangle(22,53,424,24) };
+            var panel=new Panel { Bounds=new Rectangle(22,86,418,204), BackColor=Ink.Gray };
+            var notes=new RichTextBox { ReadOnly=true, DetectUrls=false, BorderStyle=BorderStyle.None,
+                BackColor=Ink.Gray, ForeColor=Color.WhiteSmoke, Font=Font, Bounds=new Rectangle(14,12,392,180),
+                Text=newer?release.Notes:ReleaseUpdate.History(), ScrollBars=RichTextBoxScrollBars.Vertical };
+            panel.Controls.Add(notes);
+            var hint=new Label { Text=newer?"更新后自动重启，保留设置和旧版备份。":"启动时自动检查，离线也能查看本地日志。",
+                ForeColor=Color.Silver, Bounds=new Rectangle(22,302,420,25) };
+            var later=new Ink { Text=newer?"稍后再说":"关闭", BackColor=Ink.Gray, ForeColor=Color.White,
+                Bounds=new Rectangle(22,335,198,44), DialogResult=DialogResult.Cancel, Cursor=Cursors.Hand };
+            var go=new Ink { Text=newer?"立即更新":"检查更新", BackColor=Ink.Red, ForeColor=Color.White,
+                Bounds=new Rectangle(232,335,208,44), DialogResult=DialogResult.OK, Cursor=Cursors.Hand };
+            d.Controls.AddRange(new Control[]{header,detail,panel,hint,later,go});
+            d.CancelButton=later;
+            d.Shown+=delegate { later.Focus(); };
+            if (d.ShowDialog(this)!=DialogResult.OK || active || updating) return;
+        }
+        if (newer) { await ApplyUpdate(); return; }
+        if (looking) await pendingCheck;
+        if (IsDisposed || active) return;
+        if (available==null) await FindUpdate(true);
+        if (!IsDisposed && !active && available!=null) await ShowNotes();
+    }
+
+    Task pendingCheck;
     async Task FindUpdate(bool manual)
     {
         looking = true;
@@ -146,9 +217,9 @@ partial class Recorder
             if (IsDisposed) return;
             if (available != null)
             {
-                updateButton.Text="更新 v" + available.Version;
+                updateButton.Text="新版 v" + available.Version;
                 updateButton.BackColor=Ink.Red;
-                updateTip.SetToolTip(updateButton,"点击下载并重启，保留旧版备份");
+                updateTip.SetToolTip(updateButton,"点击查看本次更新内容");
             }
             else if (manual) MessageBox.Show(this,"已是最新正式版。","轻录屏");
         }
