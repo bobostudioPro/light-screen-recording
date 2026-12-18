@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Drawing;
 
-[assembly:System.Reflection.AssemblyVersion("1.0.1.0")]
 [assembly:System.Reflection.AssemblyProduct("轻录屏")]
 [assembly:System.Reflection.AssemblyTitle("轻录屏 · 轻量版")]
 internal static class EncoderSetup

@@ -25,7 +25,7 @@ try {
         '/resource:Recorder.png,Recorder.png','/win32icon:Recorder.ico','/resource:bin\encoder.gz,encoder.gz',
         '/resource:NAudio-LICENSE.txt,NAudio-LICENSE.txt','/resource:FFmpeg-GPLv3.txt,FFmpeg-GPLv3.txt',
         '/resource:NOTICE.txt,NOTICE.txt')
-    & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" @flags Recorder.cs BundledEncoder.cs
+    & "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" @flags /reference:System.Web.Extensions.dll Updates.cs Recorder.cs BundledEncoder.cs
     if ($LASTEXITCODE) { throw 'Standalone build failed' }
     $hash = (Get-FileHash bin\LightScreenRecorder-win-x64.exe).Hash
     "$hash  LightScreenRecorder-win-x64.exe" | Set-Content bin\SHA256SUMS.txt -Encoding ascii

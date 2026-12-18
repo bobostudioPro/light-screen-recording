@@ -4,7 +4,6 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Reflection;
 
-[assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyProduct("轻录屏")]
 [assembly: AssemblyTitle("轻录屏 Windows x64")]
 

@@ -27,6 +27,18 @@ class SmokeTest
         string program = Array.IndexOf(args, "standalone") >= 0 ? "LightScreenRecorder-win-x64.exe" : "轻录屏.exe";
         var assembly = Assembly.LoadFrom(Path.GetFullPath(Path.Combine("bin", program)));
         assembly.GetType("Boot").GetMethod("Install").Invoke(null, null);
+        var updates = assembly.GetType("ReleaseUpdate");
+        var parse = updates.GetMethod("Parse", BindingFlags.Static | BindingFlags.NonPublic);
+        string expected = program.StartsWith("Light") ? program : "LightScreenRecorder-Lite-win-x64.exe";
+        var v = assembly.GetName().Version;
+        string json = "{'tag_name':'v2.0.0','assets':[{'name':'" + expected +
+            "','size':123,'digest':'sha256:" + new string('b',64) + "'}]}";
+        if (parse.Invoke(null,new object[]{json,v}) == null ||
+            parse.Invoke(null,new object[]{json,new Version(2,0,0,0)}) != null ||
+            parse.Invoke(null,new object[]{json,new Version(3,0,0,0)}) != null ||
+            parse.Invoke(null,new object[]{json.Replace("'assets'", "'prerelease':true,'assets'"),v}) != null)
+            throw new Exception("Release detection failed");
+        Console.WriteLine("Update checks OK: " + expected);
         recorder = assembly.GetType("Recorder");
         string dir = Path.GetFullPath("bin/test-" + Guid.NewGuid().ToString("N"));
         recorder.GetField("config", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, Path.Combine(dir, "save-path.txt"));
@@ -55,6 +67,7 @@ class SmokeTest
             if (tick == 1) Call("Begin", new Rectangle(50, 50, 640, 360));
             if (tick == 15)
             {
+                if (Field<Button>("updateButton").Enabled) throw new Exception("Update enabled during recording");
                 Call("Toggle");
                 Call("Toggle");
                 if (!form.Text.Contains("正在继续")) throw new Exception("Resume indicated too early");

@@ -1003,8 +1003,7 @@ partial class Recorder : Form
         full.Font = part.Font = new Font(Font.FontFamily, 12, FontStyle.Bold);
         action = Make("打开录屏文件夹", 24, 226, 416, Ink.Gray);
         action.Height = 48;
-        Controls.Add(new Label { Text = "CAPTURE", Font = new Font("Consolas", 9, FontStyle.Bold),
-                                 ForeColor = Color.FromArgb(255, 94, 111), Bounds = new Rectangle(162, 21, 84, 18) });
+        SetUpUpdates();
         Expand(false);
 #if !STANDALONE
         Shown += async delegate { await CheckEncoder(); };
@@ -1223,7 +1222,7 @@ partial class Recorder : Form
                 level.Enabled = false;
             foreach (var size in sizes)
                 size.Enabled = false;
-            settings.Enabled = rateBox.Enabled = custom.Enabled = fps30.Enabled = fps60.Enabled = sharp.Enabled =
+            updateButton.Enabled = settings.Enabled = rateBox.Enabled = custom.Enabled = fps30.Enabled = fps60.Enabled = sharp.Enabled =
                 change.Enabled = sys.Enabled = mic.Enabled = part.Enabled = false;
             action.Text = "停止并保存";
             action.BackColor = Ink.Red;
@@ -1387,7 +1386,7 @@ partial class Recorder : Form
         foreach (var size in sizes)
             size.Enabled = true;
         sharp.Enabled = !Lossless;
-        settings.Enabled = rateBox.Enabled = custom.Enabled = fps30.Enabled = fps60.Enabled = change.Enabled =
+        updateButton.Enabled = settings.Enabled = rateBox.Enabled = custom.Enabled = fps30.Enabled = fps60.Enabled = change.Enabled =
             sys.Enabled = mic.Enabled = full.Enabled = part.Enabled = true;
         action.Text = "打开录屏文件夹";
         action.BackColor = Ink.Gray;
