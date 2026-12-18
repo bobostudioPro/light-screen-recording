@@ -6,7 +6,7 @@
     <a href="https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-win-x64.exe"><img src="docs/images/download.svg" width="310" alt="下载轻录屏 Windows x64 独立版"></a>
     <a href="https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-Lite-win-x64.exe"><img src="docs/images/download-lite.svg" width="310" alt="下载轻录屏 Windows x64 轻量版"></a>
   </p>
-  <p>Windows x64 · 独立版内置 FFmpeg，轻量版需自备 FFmpeg</p>
+  <p>Windows x64 · 独立版内置 FFmpeg，轻量版支持一键安装 FFmpeg</p>
   <p><a href="https://github.com/bobostudioPro/light-screen-recording/releases/latest">版本说明与 SHA-256 校验</a> · <a href="https://github.com/bobostudioPro/light-screen-recording/issues">反馈问题</a></p>
   <img src="docs/images/main.png" width="470" alt="轻录屏主窗口，左侧全屏录制，右侧框选区域">
 </div>
@@ -16,9 +16,9 @@
 | Windows x64 | 下载大小 | 适合谁 |
 | --- | ---: | --- |
 | [独立版](https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-win-x64.exe) | 31.3 MiB | 推荐大多数用户。已内置 FFmpeg，下载后直接运行 |
-| [轻量版](https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-Lite-win-x64.exe) | 662.5 KiB | 已安装 FFmpeg，或可以将 ffmpeg.exe 放在程序同一目录的用户 |
+| [轻量版](https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-Lite-win-x64.exe) | 675 KiB | 自动检测 FFmpeg，缺少时可一键下载安装 |
 
-轻量版需要完整版 FFmpeg，可在 PowerShell 执行 `winget install --id Gyan.FFmpeg -e` 安装。安装后重新打开轻录屏。
+**轻量版首次运行**会自动检测 FFmpeg。若没有可用版本，点击「一键安装」即可下载约 30 MB 的组件，无需管理员权限。程序会校验下载包和编码器的 SHA-256，安装到 `%LOCALAPPDATA%\轻录屏\runtime`，不修改 PATH。也可自行将 ffmpeg.exe 放在程序同目录，再点击「重新检测」。离线首次使用建议下载独立版。
 
 ## 第一次录制
 
@@ -61,7 +61,7 @@
 
 常规录制使用 H.264。需要缩放时优先使用 AMD HEVC，失败后回退到软件编码。8K 实时加速需要兼容的 NVIDIA 显卡和驱动，无损模式使用软件编码。
 
-独立版使用内置编码器。轻量版如需启用 8K 实时加速，请将支持 CUDA、scale_cuda、hevc_nvenc 和 ddagrab 的兼容 FFmpeg 放到 `%LOCALAPPDATA%\轻录屏\ffmpeg-nv71.exe`。未提供时使用常规导出流程。
+独立版使用内置编码器。轻量版一键安装的编码器也支持 NVIDIA 加速。若轻量版使用外部 FFmpeg 并需要启用 8K 实时加速，请将支持 CUDA、scale_cuda、hevc_nvenc 和 ddagrab 的兼容 FFmpeg 放到 `%LOCALAPPDATA%\轻录屏\ffmpeg-nv71.exe`。未提供时使用常规导出流程。
 
 </details>
 
@@ -88,7 +88,7 @@ winget install --id Gyan.FFmpeg -e
 & '.\bin\轻录屏.exe'
 ```
 
-程序依次查找同目录、WinGet 链接和 PATH。FFmpeg 需支持 libx264、libx264rgb、libx265、gdigrab 和 ddagrab。
+程序依次查找同目录、WinGet 链接、轻录屏本地组件目录和 PATH。FFmpeg 需支持 libx264、libx264rgb、libx265、gdigrab 和 ddagrab。
 
 **回归测试**
 

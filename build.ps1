@@ -12,9 +12,13 @@ try {
     Expand-Archive $package bin\naudio -Force
     $dll = 'bin\naudio\lib\net35\NAudio.dll'
     $compiler = "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-    & $compiler /nologo /optimize+ /target:winexe /out:bin\轻录屏.exe /reference:$dll "/resource:$dll,NAudio.dll" /resource:Recorder.png,Recorder.png /win32icon:Recorder.ico Recorder.cs
+    & $compiler /nologo /optimize+ /target:winexe /out:bin\轻录屏.exe /reference:$dll "/resource:$dll,NAudio.dll" /resource:Recorder.png,Recorder.png /win32icon:Recorder.ico /reference:System.IO.Compression.dll Recorder.cs EncoderSetup.cs
     if ($LASTEXITCODE) { throw 'Build failed' }
     Copy-Item NAudio-LICENSE.txt bin -Force
+    $lite = 'LightScreenRecorder-Lite-win-x64.exe'
+    Copy-Item bin\轻录屏.exe "bin\$lite" -Force
+    $hash = (Get-FileHash "bin\$lite").Hash
+    "$hash  $lite" | Set-Content bin\SHA256SUMS-Lite.txt -Encoding ascii
 } finally {
     Pop-Location
 }

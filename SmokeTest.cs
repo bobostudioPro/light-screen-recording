@@ -50,6 +50,7 @@ class SmokeTest
         var timer = new Timer { Interval = 100 };
         int tick = 0;
         timer.Tick += delegate {
+            if (tick == 0 && Array.IndexOf(args, "standalone") < 0 && Field<bool>("checking")) return;
             ++tick;
             if (tick == 1) Call("Begin", new Rectangle(50, 50, 640, 360));
             if (tick == 15)

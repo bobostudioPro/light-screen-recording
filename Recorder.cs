@@ -604,7 +604,7 @@ sealed class RateBox : Panel
         }
     }
 }
-class Recorder : Form
+partial class Recorder : Form
 {
     RateBox rateBox;
     [DllImport("dwmapi.dll")]
@@ -1006,6 +1006,9 @@ class Recorder : Form
         Controls.Add(new Label { Text = "CAPTURE", Font = new Font("Consolas", 9, FontStyle.Bold),
                                  ForeColor = Color.FromArgb(255, 94, 111), Bounds = new Rectangle(162, 21, 84, 18) });
         Expand(false);
+#if !STANDALONE
+        Shown += async delegate { await CheckEncoder(); };
+#endif
         full.Click += (s, e) =>
         {
             if (active)
@@ -1121,7 +1124,7 @@ class Recorder : Form
 #if STANDALONE
     string nvTool;
 #else
-    readonly string nvTool = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+    string nvTool = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                                           "轻录屏", "ffmpeg-nv71.exe");
 #endif
     string LiveFilter(Rectangle r)
@@ -1156,6 +1159,15 @@ class Recorder : Form
     }
     void Begin(Rectangle r)
     {
+#if !STANDALONE
+        if (!active && !File.Exists(exe))
+        {
+            CheckEncoder().GetAwaiter().OnCompleted(delegate {
+                if (!IsDisposed && !checking && !active && File.Exists(exe)) Begin(r);
+            });
+            return;
+        }
+#endif
         try
         {
             if (!active)
@@ -1164,6 +1176,8 @@ class Recorder : Form
                 desktopDuplication = Screen.AllScreens.Length == 1 && Screen.PrimaryScreen.Bounds.Contains(r);
 #if STANDALONE
                 exe = nvTool = BundledEncoder.Resolve();
+#else
+                if (exe == EncoderSetup.Target) nvTool = exe;
 #endif
                 live8 = resolutionIndex == 4 && !Lossless && File.Exists(nvTool);
                 software = Lossless;
@@ -1181,14 +1195,6 @@ class Recorder : Form
                     MessageBox.Show((hot7 ? "" : "F7 ") + (hot ? "" : "F8 ") + "已被占用，请使用窗口按钮。");
             }
             file = Path.Combine(folder, count + ".mp4");
-#if !STANDALONE
-            exe = Path.Combine(Application.StartupPath, "ffmpeg.exe");
-            if (!File.Exists(exe))
-                exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                   @"Microsoft\WinGet\Links\ffmpeg.exe");
-            if (!File.Exists(exe))
-                exe = "ffmpeg.exe";
-#endif
             string source =
                 desktopDuplication
                     ? "-f lavfi -i ddagrab=framerate={6}:offset_x={0}:offset_y={1}:video_size={2}x{3}:draw_mouse=1"
