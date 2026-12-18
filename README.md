@@ -1,16 +1,75 @@
-# 轻录屏
+<div align="center">
+  <img src="Recorder.png" width="48" alt="">
+  <h1>轻录屏</h1>
+  <p>双击打开，录下整个屏幕或你框选的区域。<br>支持系统声音与麦克风混录，直接保存为 MP4。</p>
+  <p>
+    <a href="https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-win-x64.exe"><img src="docs/images/download.svg" width="310" alt="下载轻录屏 Windows x64 单文件版"></a>
+  </p>
+  <p>免安装 · 内置 FFmpeg · 可离线使用</p>
+  <p><a href="https://github.com/bobostudioPro/light-screen-recording/releases/latest">版本说明与 SHA-256 校验</a> · <a href="https://github.com/bobostudioPro/light-screen-recording/issues">反馈问题</a></p>
+  <img src="docs/images/main.png" width="470" alt="轻录屏主窗口，左侧全屏录制，右侧框选区域">
+</div>
 
-Windows 桌面录屏工具，使用 C# WinForms、NAudio 和 FFmpeg。支持全屏、框选、系统回放声与麦克风混音、暂停续录和 MP4 导出。默认输出 4K、超清、60 FPS，默认开启系统声音，麦克风关闭。
+## 第一次录制
 
-## 下载单文件版
+1. 下载 **[LightScreenRecorder-win-x64.exe](https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-win-x64.exe)** 并双击打开。默认录制系统声音，讲解时可在「设置」中打开麦克风。
+2. 点击 **全屏录制** 录制主屏，或点击 **框选区域** 拖出录制范围。按 <kbd>Esc</kbd> 可取消框选。
+3. 用 <kbd>F7</kbd> 暂停或继续，用 <kbd>F8</kbd> 停止并保存。点击 **打开录屏文件夹** 即可找到成片，默认保存在「视频 → 轻录屏」。
 
-从 [GitHub Releases](https://github.com/bobostudioPro/light-screen-recording/releases/latest) 下载 **LightScreenRecorder-win-x64.exe**，双击运行。适用于 Windows 10 22H2 / Windows 11 x64，依赖系统 .NET Framework 4.8。无需安装 FFmpeg、Python 或额外插件。首次录制时将内置编码器解压到用户目录 `%LOCALAPPDATA%\轻录屏\runtime` 并校验 SHA-256。可在 Release 页面下载校验文件。程序未签名。
+| 录制中 | 已暂停 |
+| :---: | :---: |
+| ![录制中，悬浮窗显示计时和音源](docs/images/recording.png) | ![暂停后计时停止，点击继续恢复录制](docs/images/paused.png) |
 
-开发者可以运行 `./package.ps1` 生成同款单文件包。该脚本下载并校验固定版编码器，来源及许可见 [NOTICE.txt](NOTICE.txt)。独立版 8K 实时加速直接使用内置编码器，对显卡及驱动的要求不变。
+拖动计时区域可移动悬浮窗。暂停期间的画面和声音不会写入成片。如果提示「处理中」，请等到状态变回「录制中」再继续演示。
 
-## 构建与运行（外部编码器版）
+## 选择适合你的画质
 
-在 Windows 11 x64、.NET Framework 4.8 和 PowerShell 下运行。需要包含 libx264、libx264rgb、libx265、gdigrab、ddagrab 的 FFmpeg 完整版。可使用 WinGet 安装。
+默认 **4K · 超清 · 60 帧**。展开右上角的「设置」可以调整录制参数，重启后会恢复上次选择。
+
+| 场景 | 建议设置 |
+| --- | --- |
+| 录制代码、文档 | 原尺寸 · 超清 · 开启文字增强，减少小字边缘的彩边 |
+| 演示操作、录制教程 | 1080P · 高清 · 30 帧，按需开启麦克风 |
+| 滚动页面、动态演示 | 60 帧或自定义帧率，实际流畅度取决于刷新率和硬件性能 |
+| 保留原始像素 | 原尺寸 · 无损，关闭文字滤镜并使用 RGB H.264，文件较大 |
+
+<div align="center">
+  <img src="docs/images/settings.png" width="470" alt="展开设置后可以调整帧率、输出尺寸、画质、声音、文字增强和保存路径">
+</div>
+
+支持 **1–240 FPS**，可选原尺寸、1080P、2K（2560 × 1440）、4K 和 8K。固定尺寸会等比缩放并补边。放大画面无法增加原屏幕没有的细节。
+
+## 使用须知
+
+- **系统要求**　Windows 10 22H2 或 Windows 11 x64，需系统 .NET Framework 4.8。无需安装 Python 或 FFmpeg。
+- **下载校验**　程序尚未签名。可在下载目录执行 `Get-FileHash .\LightScreenRecorder-win-x64.exe`，与发行页的 `SHA256SUMS.txt` 比对。
+- **本地存储**　首次录制时，单文件版会将编码器解压到 `%LOCALAPPDATA%\轻录屏\runtime` 并校验 SHA-256。设置保存在 `%LOCALAPPDATA%\轻录屏`。如果导出失败，请保留对应的 `.parts` 文件夹，里面可能还有可恢复的片段。
+- **播放兼容性**　音轨为 AAC。部分播放器不支持 4:4:4 或 HEVC。若文字增强模式下播放异常，可尝试支持该格式的播放器，或关闭文字增强后重新录制。
+
+<details>
+<summary><strong>硬件加速与编码方式</strong></summary>
+
+常规录制使用 H.264。需要缩放时优先使用 AMD HEVC，失败后回退到软件编码。8K 实时加速需要兼容的 NVIDIA 显卡和驱动，无损模式使用软件编码。
+
+单文件版使用内置编码器。外部编码器版如需启用 8K 实时加速，请将支持 CUDA、scale_cuda、hevc_nvenc 和 ddagrab 的兼容 FFmpeg 放到 `%LOCALAPPDATA%\轻录屏\ffmpeg-nv71.exe`。未提供时使用常规导出流程。
+
+</details>
+
+<details>
+<summary><strong>开发者指南 · 构建、打包与测试</strong></summary>
+
+在 Windows x64 上使用 PowerShell 和 .NET Framework 4.8。首次构建会从 NuGet 下载 NAudio 1.10.0，校验 SHA-256 后使用 Framework64 的 csc.exe 编译。
+
+**生成单文件版**
+
+```powershell
+.\package.ps1
+.\test.ps1 -Standalone
+```
+
+打包脚本会下载并校验固定版本的编码器，生成 `bin\LightScreenRecorder-win-x64.exe` 和校验文件。
+
+**构建外部编码器版**
 
 ```powershell
 winget install --id Gyan.FFmpeg -e
@@ -19,25 +78,14 @@ winget install --id Gyan.FFmpeg -e
 & '.\bin\轻录屏.exe'
 ```
 
-首次构建从 NuGet 下载 NAudio 1.10.0 并校验 SHA-256，使用系统 Framework64 下的 csc.exe 编译。分发时保留 bin 中的 NAudio-LICENSE.txt。FFmpeg 单独安装，程序依次查找同目录、WinGet 链接和 PATH。
+程序依次查找同目录、WinGet 链接和 PATH。FFmpeg 需支持 libx264、libx264rgb、libx265、gdigrab 和 ddagrab。
 
-## 操作
+**回归测试**
 
-- 点「设置」选择输出尺寸、画质、1–240 FPS、音源及保存目录。设置保存在 `%LOCALAPPDATA%\轻录屏`。
-- 点击「全屏录制」录制主屏，或点击「框选区域」拖动选择，按 Esc 取消。
-- F7 暂停或继续，F8 停止。也可以拖动悬浮窗并点击对应按钮。显示「处理中」时仍在完成上一段，显示「录制中」后才开始下一段。
-- 默认保存在「视频」下的「轻录屏」目录。导出失败时请保留 .parts 目录，里面可能有可恢复的录制片段。
+默认测试使用独立目录验证设置恢复，不采集屏幕。在有音频输出设备的交互桌面运行 `.\test.ps1 -Record`，会录制主屏从 (50, 50) 开始的 640 × 360 区域和系统音频约四秒，验证快速暂停、恢复与合并。测试单文件版时加上 `-Standalone`。结果位于 `bin/test-*`，请避免录入敏感信息。
 
-## 画质与硬件
+</details>
 
-原尺寸保留捕获大小，固定档位为 1920×1080、2560×1440、3840×2160、7680×4320。缩放时等比补边。放大不能恢复屏幕上不存在的细节。实际帧率受屏幕刷新率及硬件性能限制。
+---
 
-标准、高清、超清使用不同压缩参数。文字增强抑制小字彩边，4:4:4 格式需要播放器支持。无损使用 RGB H.264，禁用文字滤镜，文件较大。需要像素一致时选择原尺寸。音轨使用 AAC。
-
-常规录制使用 H.264，需要缩放时优先使用 AMD HEVC，失败后回退到软件编码。可选的 8K 实时加速要求 NVIDIA 显卡及支持 CUDA、scale_cuda、hevc_nvenc 和 ddagrab 的兼容版 FFmpeg。将可信的兼容版本放在 `%LOCALAPPDATA%\轻录屏\ffmpeg-nv71.exe`。未提供该文件时使用常规导出流程。
-
-## 回归测试
-
-`test.ps1` 使用独立目录检测配置恢复，不采集屏幕。可在有音频输出设备的交互桌面中运行 `./test.ps1 -Record`，会录制主屏左上角从 (50, 50) 开始的 640×360 区域及系统音频约四秒，测试快速暂停、恢复与合并。结果保存在 bin/test-* 中，请避免录入敏感信息。
-
-NAudio 1.10.0 © Mark Heath 2020，许可见 [Ms-PL](NAudio-LICENSE.txt)。仓库不包含 FFmpeg 二进制文件。
+基于 C# WinForms、NAudio 和 FFmpeg 构建。分发时请保留相应许可文件。参见 [第三方声明](NOTICE.txt) · [NAudio 许可](NAudio-LICENSE.txt) · [FFmpeg 许可](FFmpeg-GPLv3.txt)。
