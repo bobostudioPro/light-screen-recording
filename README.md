@@ -16,7 +16,7 @@
 | Windows x64 | 下载大小 | 适合谁 |
 | --- | ---: | --- |
 | [独立版](https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-win-x64.exe) | 31.4 MiB | 推荐大多数用户。已内置 FFmpeg，下载后直接运行 |
-| [轻量版](https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-Lite-win-x64.exe) | 690 KiB | 自动检测 FFmpeg，缺少时可一键下载安装 |
+| [轻量版](https://github.com/bobostudioPro/light-screen-recording/releases/latest/download/LightScreenRecorder-Lite-win-x64.exe) | 693 KiB | 自动检测 FFmpeg，缺少时可一键下载安装 |
 
 **轻量版首次运行**会自动检测 FFmpeg。若没有可用版本，点击「一键安装」即可下载约 30 MB 的组件，无需管理员权限。程序会校验下载包和编码器的 SHA-256，安装到 `%LOCALAPPDATA%\轻录屏\runtime`，不修改 PATH。也可自行将 ffmpeg.exe 放在程序同目录，再点击「重新检测」。离线首次使用建议下载独立版。
 
@@ -27,6 +27,8 @@
 发现更新后，点击红色 **新版 v…** 按钮，先查看本次改动和下载大小。选择 **稍后再说** 可继续使用，不会下载。选择 **立即更新** 会下载相同类型的 EXE，校验文件大小、SHA-256 和版本号，保留旧版备份后重启。程序目录需可写，录制、暂停及保存期间禁用更新。
 
 v1.0.x 用户需先手动下载新版。v1.1.0 用户仍可用旧更新按钮直接升级。更新前预览从 v1.2.0 开始提供。
+
+<div align="center"><img src="docs/images/changelog.png" width="490" alt="轻录屏更新日志，当前和历史版本分色显示"></div>
 
 ## 第一次录制
 

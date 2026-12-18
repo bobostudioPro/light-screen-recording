@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Net;
 using System.Reflection;
@@ -9,7 +10,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
 
 internal sealed class ReleaseUpdate
 {
@@ -138,6 +139,115 @@ internal sealed class ReleaseUpdate
     }
 }
 
+internal sealed class NotesBanner : Control
+{
+    readonly string title, detail;
+    readonly Image logo;
+    public NotesBanner(string title, string detail)
+    {
+        this.title=title;
+        this.detail=detail;
+        DoubleBuffered=true;
+        Bounds=new Rectangle(20,16,444,96);
+        using(var data=typeof(Recorder).Assembly.GetManifestResourceStream("Recorder.png"))
+        using(var image=Image.FromStream(data)) logo=new Bitmap(image);
+    }
+    protected override void Dispose(bool disposing)
+    {
+        if(disposing) logo.Dispose();
+        base.Dispose(disposing);
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g=e.Graphics;
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        using(var path=Ink.Round(1,1,Width-3,Height-3,28))
+        using(var bg=new LinearGradientBrush(ClientRectangle,Color.FromArgb(66,21,40),Color.FromArgb(14,34,59),10f))
+        using(var edge=new Pen(Color.FromArgb(72,89,118)))
+        {
+            g.FillPath(bg,path);
+            g.SetClip(path);
+            for(int i=0;i<19;i++)
+            using(var p=new Pen(Color.FromArgb(65+i*3,82,201,255),0.85f))
+                g.DrawBezier(p,256,107+i*2,339,29+i*3,383,84-i*4,460,20+i*2);
+            for(int x=309;x<Width;x+=10)
+            for(int y=10;y<Height;y+=10)
+            using(var dot=new SolidBrush(Color.FromArgb(45,133,211,255)))g.FillEllipse(dot,x,y,1.4f,1.4f);
+            g.ResetClip();
+            g.DrawPath(edge,path);
+        }
+        g.DrawImage(logo,19,24,48,48);
+        using(var heading=new Font(Font.FontFamily,15,FontStyle.Bold))
+        using(var sub=new Font(Font.FontFamily,9))
+        {
+            TextRenderer.DrawText(g,title,heading,new Point(79,18),Color.White);
+            TextRenderer.DrawText(g,detail,sub,new Point(81,56),Color.FromArgb(198,210,232));
+        }
+    }
+}
+
+internal sealed class NotesBody : Panel
+{
+    [System.Runtime.InteropServices.DllImport("uxtheme.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern int SetWindowTheme(IntPtr handle,string app,string id);
+    readonly RichTextBox text;
+    readonly Font heading, body;
+    public NotesBody(string content)
+    {
+        DoubleBuffered=true;
+        Bounds=new Rectangle(20,126,444,275);
+        BackColor=Ink.Base;
+        body=new Font("Microsoft YaHei UI",10);
+        heading=new Font(body.FontFamily,11,FontStyle.Bold);
+        text=new RichTextBox{ReadOnly=true, DetectUrls=false, BorderStyle=BorderStyle.None,
+            BackColor=Color.FromArgb(21,25,36), ForeColor=Color.FromArgb(212,222,239),
+            Font=body, Bounds=new Rectangle(17,14,417,246), ScrollBars=RichTextBoxScrollBars.Vertical,
+            AccessibleName="更新内容", HideSelection=true};
+        text.HandleCreated+=delegate { SetWindowTheme(text.Handle,"DarkMode_Explorer",null); };
+        Controls.Add(text);
+        bool first=true;
+        var lines=content.Split(new[]{'\r','\n'},StringSplitOptions.RemoveEmptyEntries);
+        foreach(string line in lines)
+        {
+            bool version=System.Text.RegularExpressions.Regex.IsMatch(line,@"^v\d+\.\d+");
+            bool section=version||line=="更新内容"||line=="本次更新";
+            if(section && text.TextLength>0) text.AppendText("\n");
+            text.SelectionFont=section?heading:body;
+            text.SelectionColor=section?(first?Color.FromArgb(255,101,122):Color.FromArgb(103,207,255)):text.ForeColor;
+            if(section)first=false;
+            text.SelectionIndent=0;
+            text.SelectionHangingIndent=line.StartsWith("•")?18:0;
+            text.AppendText(line+"\n");
+        }
+        text.Select(0,0);
+        text.ScrollToCaret();
+    }
+    internal int FitContent()
+    {
+        int end=text.GetPositionFromCharIndex(text.TextLength).Y;
+        if(end<=0)return 0;
+        int shrink=Math.Max(0,text.Height-Math.Max(100,end+body.Height+10));
+        text.Height-=shrink;
+        Height-=shrink;
+        return shrink;
+    }
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if(disposing){heading.Dispose();body.Dispose();}
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+        using(var path=Ink.Round(1,1,Width-3,Height-3,26))
+        using(var brush=new SolidBrush(text.BackColor))
+        using(var pen=new Pen(Color.FromArgb(50,61,82))){
+            e.Graphics.FillPath(brush,path);
+            e.Graphics.DrawPath(pen,path);
+        }
+    }
+}
+
 partial class Recorder
 {
     Button updateButton;
@@ -170,31 +280,33 @@ partial class Recorder
         using (var d = new Form {
             Text="轻录屏 · 更新日志", Icon=Icon, Font=Font, BackColor=Ink.Base, ForeColor=Color.White,
             FormBorderStyle=FormBorderStyle.FixedDialog, StartPosition=FormStartPosition.CenterParent,
-            ShowInTaskbar=false, MaximizeBox=false, MinimizeBox=false, ClientSize=new Size(462,398) })
+            ShowInTaskbar=false, MaximizeBox=false, MinimizeBox=false, ClientSize=new Size(484,508) })
         {
             int dark=1, color=ColorTranslator.ToWin32(Ink.Base);
             d.HandleCreated += delegate {
                 DwmSetWindowAttribute(d.Handle,20,ref dark,4);
                 DwmSetWindowAttribute(d.Handle,35,ref color,4);
             };
-            var header=new Label { Text=newer?"发现新版本  v"+release.Version:"更新日志",
-                Font=new Font(Font.FontFamily,15,FontStyle.Bold), Bounds=new Rectangle(20,14,420,34) };
             string edition=ReleaseUpdate.AssetName.Contains("Lite")?"轻量版":"独立版";
-            var detail=new Label { Text="当前 v"+ReleaseUpdate.Current.ToString(3)+"   ·   "+edition+
-                (newer?"   ·   下载 "+release.SizeLabel:""),ForeColor=Color.FromArgb(163,191,223),
-                Bounds=new Rectangle(22,53,424,24) };
-            var panel=new Panel { Bounds=new Rectangle(22,86,418,204), BackColor=Ink.Gray };
-            var notes=new RichTextBox { ReadOnly=true, DetectUrls=false, BorderStyle=BorderStyle.None,
-                BackColor=Ink.Gray, ForeColor=Color.WhiteSmoke, Font=Font, Bounds=new Rectangle(14,12,392,180),
-                Text=newer?release.Notes:ReleaseUpdate.History(), ScrollBars=RichTextBoxScrollBars.Vertical };
-            panel.Controls.Add(notes);
-            var hint=new Label { Text=newer?"更新后自动重启，保留设置和旧版备份。":"启动时自动检查，离线也能查看本地日志。",
-                ForeColor=Color.Silver, Bounds=new Rectangle(22,302,420,25) };
+            var header=new NotesBanner(newer?"新版本  v"+release.Version:"更新日志",
+                "当前 v"+ReleaseUpdate.Current.ToString(3)+"  ·  "+edition+(newer?"  ·  "+release.SizeLabel:""));
+            var panel=new NotesBody(newer?release.Notes:ReleaseUpdate.History());
+            var hint=new Label { Text=newer?"更新后自动重启，保留设置和旧版备份。":"启动时自动检查更新，离线也能查看历史记录。",
+                Font=new Font(Font.FontFamily,9),ForeColor=Color.FromArgb(158,177,205),
+                TextAlign=ContentAlignment.MiddleCenter,Bounds=new Rectangle(20,403,444,36) };
             var later=new Ink { Text=newer?"稍后再说":"关闭", BackColor=Ink.Gray, ForeColor=Color.White,
-                Bounds=new Rectangle(22,335,198,44), DialogResult=DialogResult.Cancel, Cursor=Cursors.Hand };
+                Bounds=new Rectangle(20,441,214,48), DialogResult=DialogResult.Cancel, Cursor=Cursors.Hand };
             var go=new Ink { Text=newer?"立即更新":"检查更新", BackColor=Ink.Red, ForeColor=Color.White,
-                Bounds=new Rectangle(232,335,208,44), DialogResult=DialogResult.OK, Cursor=Cursors.Hand };
-            d.Controls.AddRange(new Control[]{header,detail,panel,hint,later,go});
+                Bounds=new Rectangle(246,441,218,48), DialogResult=DialogResult.OK, Cursor=Cursors.Hand };
+            d.Controls.AddRange(new Control[]{header,panel,hint,later,go});
+            if(newer)
+            {
+                int shrink=panel.FitContent();
+                hint.Top-=shrink;
+                later.Top-=shrink;
+                go.Top-=shrink;
+                d.Height-=shrink;
+            }
             d.CancelButton=later;
             d.Shown+=delegate { later.Focus(); };
             if (d.ShowDialog(this)!=DialogResult.OK || active || updating) return;
