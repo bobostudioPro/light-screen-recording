@@ -1,0 +1,70 @@
+﻿using System;
+using System.IO;
+using System.Windows.Forms;
+using System.Drawing;
+using System.Reflection;
+
+class SmokeTest
+{
+    const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Instance;
+    static Type recorder;
+    static Form form;
+
+    static T Field<T>(string name)
+    {
+        return (T)recorder.GetField(name, Flags).GetValue(form);
+    }
+
+    static void Call(string name, params object[] args)
+    {
+        recorder.GetMethod(name, Flags).Invoke(form, args);
+    }
+
+    [STAThread]
+    static void Main(string[] args)
+    {
+        Application.EnableVisualStyles();
+        var assembly = Assembly.LoadFrom(Path.GetFullPath(@"bin\轻录屏.exe"));
+        assembly.GetType("Boot").GetMethod("Install").Invoke(null, null);
+        recorder = assembly.GetType("Recorder");
+        string dir = Path.GetFullPath("bin/test-" + Guid.NewGuid().ToString("N"));
+        recorder.GetField("config", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, Path.Combine(dir, "save-path.txt"));
+        using (form = (Form)Activator.CreateInstance(recorder))
+        {
+            Call("SaveLocation", dir);
+            Field<CheckBox>("sharp").Checked = false;
+            Field<NumericUpDown>("custom").Value = 48;
+            Call("SelectSize", 0);
+            Call("SelectTier", 3);
+            Call("SavePreferences");
+        }
+        form = (Form)Activator.CreateInstance(recorder);
+        Call("SelectTier", 2);
+        if (Field<CheckBox>("sharp").Checked || Field<int>("fps") != 48 || Field<int>("resolutionIndex") != 0 ||
+            Field<string>("dir") != dir || !Field<CheckBox>("sys").Checked || Field<CheckBox>("mic").Checked)
+            throw new Exception("Preference regression");
+        Console.WriteLine("Preferences OK");
+        if (args.Length == 0) { form.Dispose(); return; }
+
+        var timer = new Timer { Interval = 100 };
+        int tick = 0;
+        timer.Tick += delegate {
+            ++tick;
+            if (tick == 1) Call("Begin", new Rectangle(50, 50, 640, 360));
+            if (tick == 15)
+            {
+                Call("Toggle");
+                Call("Toggle");
+                if (!form.Text.Contains("正在继续")) throw new Exception("Resume indicated too early");
+            }
+            if (tick == 35) Call("Stop");
+            if (tick > 35 && !Field<bool>("active")) form.Close();
+            if (tick > 300) throw new Exception("Timed out");
+        };
+        timer.Start();
+        Application.Run(form);
+        if (Directory.GetFiles(dir, "*.mp4").Length != 1 || Field<int>("count") != 2)
+            throw new Exception("Segment join failed");
+        Console.WriteLine("Recording OK: " + dir);
+    }
+}
