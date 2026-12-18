@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
-[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyVersion("1.2.2.0")]
 
 internal sealed class ReleaseUpdate
 {
@@ -186,6 +186,74 @@ internal sealed class NotesBanner : Control
     }
 }
 
+internal sealed class UpgradeBanner : Control
+{
+    readonly string version, caption;
+    internal UpgradeBanner(ReleaseUpdate release, string edition)
+    {
+        DoubleBuffered=true;
+        Bounds=new Rectangle(20,16,444,138);
+        version="v"+release.Version;
+        caption=edition+"    ·    下载 "+release.SizeLabel;
+        AccessibleName="发现新版本 "+version+"，"+caption;
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g=e.Graphics;
+        g.SmoothingMode=SmoothingMode.AntiAlias;
+        var ice=Color.FromArgb(96,218,255);
+        var red=Color.FromArgb(255,85,110);
+        using(var shape=Ink.Round(1,1,Width-3,Height-3,32))
+        using(var gradient=new LinearGradientBrush(ClientRectangle,Color.FromArgb(76,20,40),Color.FromArgb(10,45,77),9f))
+        using(var edge=new Pen(Color.FromArgb(80,96,130)))
+        {
+            gradient.InterpolationColors=new ColorBlend {
+                Colors=new[]{Color.FromArgb(79,22,42),Color.FromArgb(24,22,41),Color.FromArgb(12,49,79)},
+                Positions=new[]{0f,.53f,1f}};
+            g.FillPath(gradient,shape);
+            g.SetClip(shape);
+            using(var dot=new SolidBrush(Color.FromArgb(45,ice)))
+            for(int x=235;x<Width;x+=10)
+            for(int y=8;y<Height;y+=10)g.FillEllipse(dot,x,y,1.5f,1.5f);
+            for(int i=0;i<20;i++)
+            {
+                using(var p=new Pen(Color.FromArgb(50+i*3,ice),.9f))
+                    g.DrawBezier(p,197,142+i*2,301,120-i*5,378,103+i*3,456,16+i*3);
+                using(var p=new Pen(Color.FromArgb(36+i*2,red),.85f))
+                    g.DrawBezier(p,-10,110+i*2,98,166+i,225,158-i*3,332,51+i*3);
+            }
+            int cx=359,cy=68;
+            for(int r=52;r>=32;r-=5)
+            using(var ring=new Pen(Color.FromArgb(60,ice),1))
+                g.DrawArc(ring,cx-r,cy-r,r*2,r*2,r*11,265);
+            using(var disk=new SolidBrush(Color.FromArgb(12,32,54)))
+                g.FillEllipse(disk,cx-32,cy-32,64,64);
+            using(var circle=new Pen(ice,1.6f))g.DrawEllipse(circle,cx-32,cy-32,64,64);
+            for(int y=0;y<=12;y+=12)
+            using(var arrow=new Pen(y==0?Color.White:ice,4)){
+                arrow.StartCap=arrow.EndCap=LineCap.Round;
+                arrow.LineJoin=LineJoin.Round;
+                g.DrawLines(arrow,new[]{new Point(cx-12,cy-2+y),new Point(cx,cy-14+y),new Point(cx+12,cy-2+y)});
+            }
+            g.ResetClip();g.DrawPath(edge,shape);
+        }
+        using(var title=new Font(Font.FontFamily,16,FontStyle.Bold))
+        using(var label=new Font(Font.FontFamily,10))
+        using(var number=new Font("Consolas",13,FontStyle.Bold))
+        {
+            TextRenderer.DrawText(g,"发现新版本",title,new Point(19,15),Color.White);
+            TextRenderer.DrawText(g,"v"+ReleaseUpdate.Current.ToString(3),number,new Point(19,57),Color.FromArgb(203,202,219));
+            using(var p=new Pen(red,1.7f)){
+                g.DrawLine(p,106,68,130,68);
+                g.DrawLines(p,new[]{new Point(124,62),new Point(130,68),new Point(124,74)});
+            }
+            TextRenderer.DrawText(g,version,number,new Point(144,57),ice);
+            TextRenderer.DrawText(g,caption,label,new Point(20,95),Color.FromArgb(210,217,236));
+        }
+    }
+}
+
 internal sealed class NotesBody : Panel
 {
     [System.Runtime.InteropServices.DllImport("uxtheme.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)]
@@ -278,7 +346,7 @@ partial class Recorder
         var release = available;
         bool newer = release != null;
         using (var d = new Form {
-            Text="轻录屏 · 更新日志", Icon=Icon, Font=Font, BackColor=Ink.Base, ForeColor=Color.White,
+            Text=newer?"轻录屏 · 版本更新":"轻录屏 · 更新日志", Icon=Icon, Font=Font, BackColor=Ink.Base, ForeColor=Color.White,
             FormBorderStyle=FormBorderStyle.FixedDialog, StartPosition=FormStartPosition.CenterParent,
             ShowInTaskbar=false, MaximizeBox=false, MinimizeBox=false, ClientSize=new Size(484,508) })
         {
@@ -288,9 +356,12 @@ partial class Recorder
                 DwmSetWindowAttribute(d.Handle,35,ref color,4);
             };
             string edition=ReleaseUpdate.AssetName.Contains("Lite")?"轻量版":"独立版";
-            var header=new NotesBanner(newer?"新版本  v"+release.Version:"更新日志",
-                "当前 v"+ReleaseUpdate.Current.ToString(3)+"  ·  "+edition+(newer?"  ·  "+release.SizeLabel:""));
-            var panel=new NotesBody(newer?release.Notes:ReleaseUpdate.History());
+            Control header=newer ? (Control)new UpgradeBanner(release,edition) :
+                new NotesBanner("更新日志","当前 v"+ReleaseUpdate.Current.ToString(3)+"  ·  "+edition);
+            var content=newer?release.Notes:ReleaseUpdate.History();
+            if(newer && !content.StartsWith("更新内容") && !content.StartsWith("本次更新"))
+                content="本次更新\n"+content;
+            var panel=new NotesBody(content);
             var hint=new Label { Text=newer?"更新后自动重启，保留设置和旧版备份。":"启动时自动检查更新，离线也能查看历史记录。",
                 Font=new Font(Font.FontFamily,9),ForeColor=Color.FromArgb(158,177,205),
                 TextAlign=ContentAlignment.MiddleCenter,Bounds=new Rectangle(20,403,444,36) };
@@ -301,7 +372,10 @@ partial class Recorder
             d.Controls.AddRange(new Control[]{header,panel,hint,later,go});
             if(newer)
             {
-                int shrink=panel.FitContent();
+                panel.Top=header.Bottom+14;
+                go.Text="↓   立即更新";
+                go.Font=new Font(Font.FontFamily,10,FontStyle.Bold);
+                int shrink=panel.FitContent()-(panel.Top-126);
                 hint.Top-=shrink;
                 later.Top-=shrink;
                 go.Top-=shrink;
@@ -316,6 +390,37 @@ partial class Recorder
         if (IsDisposed || active) return;
         if (available==null) await FindUpdate(true);
         if (!IsDisposed && !active && available!=null) await ShowNotes();
+    }
+
+    void ShowUpdateStatus(string title, string message)
+    {
+        using(var dialog=new Form {
+            Text="轻录屏 · 版本检查", Icon=Icon, Font=Font, ForeColor=Color.White,
+            BackColor=Ink.Base, FormBorderStyle=FormBorderStyle.FixedDialog,
+            StartPosition=FormStartPosition.CenterParent, ShowInTaskbar=false,
+            MaximizeBox=false, MinimizeBox=false, ClientSize=new Size(484,180) })
+        {
+            int dark=1, color=ColorTranslator.ToWin32(Ink.Base);
+            dialog.HandleCreated+=delegate {
+                DwmSetWindowAttribute(dialog.Handle,20,ref dark,4);
+                DwmSetWindowAttribute(dialog.Handle,35,ref color,4);
+            };
+            bool error=!String.IsNullOrEmpty(message);
+            var header=new NotesBanner(title,"当前 v"+ReleaseUpdate.Current.ToString(3)+"  ·  "+
+                (ReleaseUpdate.AssetName.Contains("Lite")?"轻量版":"独立版"));
+            var ok=new Ink { Text="知道了", BackColor=Ink.Gray, ForeColor=Color.White,
+                Bounds=new Rectangle(20,126,444,38), DialogResult=DialogResult.Cancel, Cursor=Cursors.Hand };
+            if(error){
+                var details=new NotesBody(message);
+                dialog.Controls.Add(details);
+                details.FitContent();
+                ok.Top=details.Bottom+14;
+                dialog.ClientSize=new Size(484,ok.Bottom+16);
+            }
+            dialog.Controls.AddRange(new Control[]{header,ok});
+            dialog.CancelButton=ok;
+            dialog.ShowDialog(this);
+        }
     }
 
     Task pendingCheck;
@@ -333,11 +438,11 @@ partial class Recorder
                 updateButton.BackColor=Ink.Red;
                 updateTip.SetToolTip(updateButton,"点击查看本次更新内容");
             }
-            else if (manual) MessageBox.Show(this,"已是最新正式版。","轻录屏");
+            else if (manual) ShowUpdateStatus("已是最新版本",null);
         }
         catch (Exception ex)
         {
-            if (manual && !IsDisposed) MessageBox.Show(this,"检查更新失败，请稍后重试。\n"+ex.Message,"轻录屏");
+            if (manual && !IsDisposed) ShowUpdateStatus("检查更新失败","请检查网络后重试。\n"+ex.Message);
         }
         finally
         {
@@ -371,7 +476,7 @@ partial class Recorder
                 updating=false;
                 full.Enabled=part.Enabled=settings.Enabled=updateButton.Enabled=true;
                 updateButton.Text="重试更新";
-                MessageBox.Show(this,"更新失败，请检查网络及程序目录写入权限。\n"+ex.Message,"轻录屏");
+                ShowUpdateStatus("更新失败","请检查网络及程序目录写入权限。\n"+ex.Message);
                 return;
             }
         }
